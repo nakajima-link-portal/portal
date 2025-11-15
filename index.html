@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>名古屋市立中島小学校ポータルサイト</title>
+  <style>
+    body { font-family: sans-serif; background: #f4faff; margin:0; padding:20px; }
+    h1 { text-align:center; margin-bottom:20px; }
+    #login-box { max-width:320px; margin:60px auto; background:white; padding:20px; border-radius:16px; box-shadow:0 4px 10px rgba(0,0,0,0.1); }
+    #login-box input { width:100%; padding:10px; margin:10px 0; border-radius:8px; border:1px solid #ccc; font-size:16px; }
+    #login-btn { width:100%; padding:10px; font-size:18px; margin-top:10px; border:none; border-radius:8px; background:#4aa3ff; color:white; cursor:pointer; }
+    #logout-btn, #logout-btn2 { margin:20px auto; display:block; padding:10px 20px; font-size:16px; border:none; border-radius:8px; background:#ff6666; color:white; cursor:pointer; }
+    #edit-btn { margin:20px auto; display:block; padding:10px 20px; font-size:16px; border:none; border-radius:8px; background:#ffaa33; color:white; cursor:pointer; }
+    #edit-area { display:none; background:#fff7e6; padding:20px; border-radius:12px; margin-top:20px; }
+    #edit-area textarea { width:100%; height:200px; border-radius:8px; padding:10px; font-size:14px; }
+    #save-edit { padding:10px 20px; border-radius:8px; background:#44cc44; color:white; border:none; cursor:pointer; margin-top:10px; }
+    #portal-student, #portal-teacher { display:none; }
+    .link-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:15px; }
+    .card { background:white; border-radius:12px; padding:15px; box-shadow:0 2px 6px rgba(0,0,0,0.1); text-align:center; touch-action: manipulation; }
+    .card a { display:block; font-size:18px; color:#0066cc; text-decoration:none; padding:10px 5px; }
+  </style>
+</head>
+<body>
+
+<div id="login-box">
+<h1>ログイン</h1>
+<input type="text" id="login-id" placeholder="ID" />
+<input type="password" id="login-pass" placeholder="パスワード" />
+<button id="login-btn">ログイン</button>
+<p id="error-msg" style="color:red; text-align:center; display:none;">IDまたはパスワードが違います</p>
+</div>
+
+<div id="portal-student">
+<h1>児童用リンク集</h1>
+<div id="student-links" class="link-grid"></div>
+<button id="logout-btn">ログアウト</button>
+</div>
+
+<div id="portal-teacher">
+<h1>先生用リンク集</h1>
+<div id="teacher-links" class="link-grid"></div>
+<button id="edit-btn">編集モード</button>
+<div id="edit-area">
+<p>リンクのJSONを編集できます（先生のみ）</p>
+<textarea id="edit-json"></textarea>
+<button id="save-edit">保存</button>
+</div>
+<button id="logout-btn2">ログアウト</button>
+</div>
+
+<script>
+const USERS = {
+  "testteacher01": "teacher01",
+  "teststudent01": "student01",
+};
+
+let LINKS = {
+  student:[
+    {name:"ミライシード", url:"https://www.miraiseed.jp/"},
+    {name:"キュビナ", url:"https://nagoya1.qubena.app"},
+    {name:"スクールライフノート", url:"https://sv03.nagoya.sln.c4th.jp/u/c231002nakajimae/login"},
+    {name:"WebTop", url:"https://portalak.giga.nagoya-c.ed.jp/"},
+    {name:"スカイメニュークラウド", url:"https://giga-nagoya-c.skymenu-cloud.net/skymenu/36134/portal/login"},
+    {name:"ロイロノート", url:"https://loilonote.app/login"}
+  ],
+  teacher:[
+    {name:"授業支援ツール", url:"https://www.miraiseed.jp/"},
+    {name:"キュビナマネージャー", url:"https://nagoya1.qubena-m.app/login"},
+    {name:"ロイロノート", url:"https://loilonote.app/login"}
+  ]
+};
+
+const loginBtn=document.getElementById("login-btn");
+const logout1=document.getElementById("logout-btn");
+const logout2=document.getElementById("logout-btn2");
+const editBtn=document.getElementById("edit-btn");
+const editArea=document.getElementById("edit-area");
+const saveEdit=document.getElementById("save-edit");
+
+function renderLinks(){
+  document.getElementById("student-links").innerHTML=LINKS.student.map(l=>`<div class='card'><a href='${l.url}' target='_blank'>${l.name}</a></div>`).join("");
+  document.getElementById("teacher-links").innerHTML=LINKS.teacher.map(l=>`<div class='card'><a href='${l.url}' target='_blank'>${l.name}</a></div>`).join("");
+}
+renderLinks();
+
+loginBtn.onclick=function(){
+  const id=document.getElementById("login-id").value;
+  const pw=document.getElementById("login-pass").value;
+  if(USERS[id]&&USERS[id]===pw){
+    document.getElementById("login-box").style.display="none";
+    if(id.includes("teacher")) document.getElementById("portal-teacher").style.display="block";
+    else document.getElementById("portal-student").style.display="block";
+  } else {
+    document.getElementById("error-msg").style.display="block";
+  }
+};
+
+editBtn.onclick=function(){
+  editArea.style.display=editArea.style.display==='block'?'none':'block';
+  document.getElementById("edit-json").value=JSON.stringify(LINKS,null,2);
+};
+
+saveEdit.onclick=function(){
+  try{
+    LINKS=JSON.parse(document.getElementById("edit-json").value);
+    renderLinks();
+    alert("保存しました！");
+  } catch(e){
+    alert("JSONが正しくありません");
+  }
+};
+
+function logout(){
+  document.getElementById("portal-student").style.display="none";
+  document.getElementById("portal-teacher").style.display="none";
+  document.getElementById("login-box").style.display="block";
+  document.getElementById("login-id").value="";
+  document.getElementById("login-pass").value="";
+  editArea.style.display="none";
+}
+logout1.onclick=logout;
+logout2.onclick=logout;
+</script>
+
+</body>
+</html>
